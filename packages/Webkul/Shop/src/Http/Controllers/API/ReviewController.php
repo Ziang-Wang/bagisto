@@ -61,12 +61,24 @@ class ReviewController extends APIController
      */
     public function store(int $id): JsonResource
     {
+        if (
+            ! auth()->guard('customer')->check()
+            && ! core()->getConfigData('catalog.products.review.guest_review')
+        ) {
+            abort(403, trans('shop::app.errors.403.title'));
+        }
+
+        $this->productRepository->findOrFail($id);
+
         $this->validate(request(), [
-            'title' => 'required',
-            'comment' => 'required',
+            'title' => 'required|string|max:255',
+            'comment' => 'required|string|max:5000',
+            'name' => [auth()->guard('customer')->check() ? 'nullable' : 'required', 'string', 'max:255'],
             'rating' => 'required|numeric|min:1|max:5',
-            'attachments' => 'array',
-            'attachments.*' => 'file|mimetypes:image/*,video/*',
+            'attachments' => 'array|max:5',
+            // URmotorparts: raster images and video only. Upstream also accepts SVG, which is
+            // then served from our own domain, and the bundled SVG sanitizer has known bypasses.
+            'attachments.*' => 'file|mimetypes:image/jpeg,image/png,image/gif,image/webp,image/avif,image/bmp,image/heic,image/heif,video/*|max:10240',
         ]);
 
         $data = array_merge(request()->only([
