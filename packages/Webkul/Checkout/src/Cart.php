@@ -261,9 +261,9 @@ class Cart
             $this->createCart([]);
         }
 
-        $cartProducts = $product->getTypeInstance()->prepareForCart(array_merge([
+        $cartProducts = $product->getTypeInstance()->prepareForCart(array_merge($data, [
             'cart_id' => $this->cart->id,
-        ], $data));
+        ]));
 
         if (is_string($cartProducts)) {
             if (! $this->cart->all_items->count()) {

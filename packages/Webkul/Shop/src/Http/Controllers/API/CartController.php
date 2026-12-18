@@ -60,6 +60,10 @@ class CartController extends APIController
             'product_id' => 'required|integer|exists:products,id',
             'is_buy_now' => 'integer|in:0,1',
             'quantity' => 'integer|min:1',
+            'qty' => 'array',
+            'qty.*' => 'integer|min:0',
+            'bundle_option_qty' => 'array',
+            'bundle_option_qty.*' => 'integer|min:1',
         ]);
 
         $product = $this->productRepository->with('parent')->findOrFail(request()->input('product_id'));
@@ -136,6 +140,13 @@ class CartController extends APIController
      */
     public function moveToWishlist(): JsonResource
     {
+        $this->validate(request(), [
+            'ids' => 'required|array',
+            'ids.*' => 'integer',
+            'qty' => 'required|array',
+            'qty.*' => 'integer|min:1',
+        ]);
+
         foreach (request()->input('ids') as $index => $id) {
             $qty = request()->input('qty')[$index];
 
@@ -155,6 +166,11 @@ class CartController extends APIController
      */
     public function update(): JsonResource
     {
+        $this->validate(request(), [
+            'qty' => 'present|array',
+            'qty.*' => 'required|integer|min:0',
+        ]);
+
         try {
             Cart::updateItems(request()->input());
 
@@ -254,7 +270,7 @@ class CartController extends APIController
 
                 return (new JsonResource([
                     'data' => new CartResource(Cart::getCart()),
-                    'message' => trans('Coupon not found.'),
+                    'message' => trans('shop::app.checkout.coupon.apply-issue'),
                 ]))->response()->setStatusCode(Response::HTTP_UNPROCESSABLE_ENTITY);
             }
         } catch (\Exception $e) {
