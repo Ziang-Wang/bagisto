@@ -1,6 +1,6 @@
 <?php
 
-use Spatie\ResponseCache\CacheProfiles\CacheAllSuccessfulGetRequests;
+use App\Http\CacheProfiles\CacheSuccessfulGetRequests;
 use Spatie\ResponseCache\Replacers\CsrfTokenReplacer;
 use Spatie\ResponseCache\Serializers\DefaultSerializer;
 use Webkul\FPC\Hasher\DefaultHasher;
@@ -18,8 +18,11 @@ return [
      *
      *  You can provide your own class given that it implements the
      *  CacheProfile interface.
+     *
+     *  URmotorparts: Spatie's default also caches redirects; ours stores 2xx
+     *  pages only (see the class for why).
      */
-    'cache_profile' => CacheAllSuccessfulGetRequests::class,
+    'cache_profile' => CacheSuccessfulGetRequests::class,
 
     /*
      *  Optionally, you can specify a header that will force a cache bypass.
