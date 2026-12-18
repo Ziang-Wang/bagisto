@@ -1027,7 +1027,7 @@ abstract class AbstractType
 
         $offerLines = trans('product::app.type.abstract.offers', [
             'qty' => $customerGroupPrice->qty,
-            'price' => core()->currency($price),
+            'price' => e(core()->currency($price)),
             'discount' => '<span>'.$discount.'%</span>',
         ]);
 

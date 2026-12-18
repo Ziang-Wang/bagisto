@@ -20,7 +20,10 @@ class SEO
             '@context' => 'https://schema.org/',
             '@type' => 'Product',
             'name' => $product->name,
-            'description' => $product->description,
+            // URmotorparts: upstream escapes this with htmlspecialchars(), but entities are not decoded
+            // inside a <script> element, so "&" would read as "&amp;". Plain text instead: the JSON_HEX_*
+            // flags on json_encode() below already keep it from closing the script.
+            'description' => trim(html_entity_decode(strip_tags((string) $product->description), ENT_QUOTES | ENT_HTML5, 'UTF-8')),
             'url' => route('shop.product_or_category.index', $product->url_key),
         ];
 
@@ -52,7 +55,7 @@ class SEO
             $data['offers'] = $this->getProductOffers($product);
         }
 
-        return json_encode($data);
+        return json_encode($data, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT);
     }
 
     /**
@@ -178,6 +181,6 @@ class SEO
             ];
         }
 
-        return json_encode($data);
+        return json_encode($data, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT);
     }
 }

@@ -76,7 +76,7 @@ class Cart
                 'is_active' => 1,
             ]);
         } elseif (session()->has('cart')) {
-            $this->cart = $this->cartRepository->find(session()->get('cart')->id);
+            $this->cart = $this->sessionCart();
         }
     }
 
@@ -207,7 +207,7 @@ class Cart
      */
     public function mergeCart(CustomerContract $customer): void
     {
-        if (! session()->has('cart')) {
+        if (! $guestCart = $this->sessionCart()) {
             return;
         }
 
@@ -215,8 +215,6 @@ class Cart
             'customer_id' => $customer->id,
             'is_active' => 1,
         ]);
-
-        $guestCart = $this->cartRepository->find(session()->get('cart')->id);
 
         /**
          * When the logged in customer is not having any of the cart instance previously and are active.
@@ -431,6 +429,26 @@ class Cart
     }
 
     /**
+     * The saved address a cart address was filled from, when it belongs to this cart's customer.
+     */
+    public function customerAddressId(array $params): ?int
+    {
+        if (
+            ($params['address_type'] ?? '') !== 'customer'
+            || empty($params['id'])
+            || ! $this->cart->customer_id
+        ) {
+            return null;
+        }
+
+        $address = $this->customerAddressRepository->find($params['id']);
+
+        return $address?->customer_id === $this->cart->customer_id
+            ? $address->id
+            : null;
+    }
+
+    /**
      * Update or create billing address.
      */
     public function updateOrCreateBillingAddress(array $params): CartAddressContract
@@ -453,7 +471,7 @@ class Cart
             ])
             ->merge([
                 'address_type' => CartAddress::ADDRESS_TYPE_BILLING,
-                'parent_address_id' => ($params['address_type'] ?? '') == 'customer' ? $params['id'] : null,
+                'parent_address_id' => $this->customerAddressId($params),
                 'cart_id' => $this->cart->id,
                 'customer_id' => $this->cart->customer_id,
                 'address' => implode(PHP_EOL, $params['address']),
@@ -520,7 +538,7 @@ class Cart
                 ->only($fillableFields)
                 ->merge([
                     'address_type' => CartAddress::ADDRESS_TYPE_SHIPPING,
-                    'parent_address_id' => ($params['address_type'] ?? '') == 'customer' ? $params['id'] : null,
+                    'parent_address_id' => $this->customerAddressId($params),
                     'cart_id' => $this->cart->id,
                     'customer_id' => $this->cart->customer_id,
                     'address' => implode(PHP_EOL, $params['address']),
@@ -1200,5 +1218,30 @@ class Cart
         $shippingRate->save();
 
         Event::dispatch('checkout.cart.calculate.shipping.tax.after', $this->cart);
+    }
+
+    /**
+     * The guest cart the session key names, forgetting a key that no longer names a live one of
+     * their own so a dead key heals on the request that meets it.
+     */
+    protected function sessionCart(): ?Contracts\Cart
+    {
+        $sessionCart = session()->get('cart');
+
+        if (isset($sessionCart->id)) {
+            $cart = $this->cartRepository->find($sessionCart->id);
+
+            if (
+                $cart
+                && $cart->is_active
+                && ! $cart->customer_id
+            ) {
+                return $cart;
+            }
+        }
+
+        session()->forget('cart');
+
+        return null;
     }
 }
