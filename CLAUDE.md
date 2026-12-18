@@ -66,6 +66,13 @@ Production is updated by copying files into the running container, not by rebuil
 3. As www-data, run `config:cache`, `route:cache` or `view:clear` as needed, then `responsecache:clear`.
 4. Restart php-fpm, then check https://www.urmotorparts.com with curl.
 
+A `composer.lock` change replaces the whole `vendor` directory instead (done this way on 2026-12-18):
+
+- Build it with the image's PHP from a copy of the checkout: `docker run --rm -u "$(id -u):$(id -g)" -e HOME=/tmp -v <copy>:/var/www/bagisto -w /var/www/bagisto --entrypoint bash urmotorparts:prod -c 'composer install --no-dev --no-interaction --prefer-dist --optimize-autoloader --no-scripts'`.
+- Unpack it in the container next to the app, and `cp -a` the live `vendor` aside for rollback beforehand: it lives in the image layer, so renaming it copies all 230 MB.
+- During the swap, show the maintenance page by copying a pre-rendered `storage/framework/down` and Laravel's `maintenance.php` stub into place as www-data, and delete both afterwards. Bagisto's `artisan down` and `up` also write `channels.is_maintenance_on` to the database.
+- Swap `vendor`, copy in `composer.json` and `composer.lock`, run `package:discover`, `config:cache`, `route:cache` and `view:clear` as www-data, restart php-fpm, remove the maintenance files and run `responsecache:clear`.
+
 So the `urmotorparts:prod` image on the host (built 2026-07-26 from the host's clone `~/bagisto` at `cea37c6fac`) is older than the code in the running container, which matched the branch head on 2026-11-08 apart from importer sources and docs. Data survives recreating the container because it is in the volumes; code does not. Before `docker rm` and `docker run`, `git pull` the host clone and rebuild the image (MIGRATION_GUIDE.md §2 and §7.1), or every fix since July is lost. A rebuilt image also generates a new `APP_KEY` (`build-install.sh` runs `key:generate`), which signs everyone out and breaks any admin two-factor secret; pass the old key with `-e APP_KEY=…` (the entrypoint writes it into `.env`).
 
 ### Backups and recovery
