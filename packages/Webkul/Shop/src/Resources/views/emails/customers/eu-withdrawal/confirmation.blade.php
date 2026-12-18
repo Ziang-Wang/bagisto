@@ -13,7 +13,8 @@
         </span> <br>
 
         <p style="font-size: 16px;color: #5E5E5E;line-height: 24px;">
-            @lang('shop::app.emails.dear', ['customer_name' => $withdrawal->customer_email]), 👋
+            {{-- URmotorparts: @lang prints its replacements unescaped, so escape the name. --}}
+            @lang('shop::app.emails.dear', ['customer_name' => e($withdrawal->customer_email)]), 👋
         </p>
 
         <p style="font-size: 16px;color: #5E5E5E;line-height: 24px;">

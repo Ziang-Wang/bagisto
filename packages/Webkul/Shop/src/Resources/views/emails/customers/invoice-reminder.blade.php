@@ -1,7 +1,8 @@
 @component('shop::emails.layout')
     <div style="margin-bottom: 34px;">
         <p style="font-weight: bold;font-size: 20px;color: #121A26;line-height: 24px;margin-bottom: 24px">
-            @lang('shop::app.emails.dear', ['customer_name' => $invoice->order->customer_full_name]), 👋
+            {{-- URmotorparts: @lang prints its replacements unescaped, so escape the name. --}}
+            @lang('shop::app.emails.dear', ['customer_name' => e($invoice->order->customer_full_name)]), 👋
         </p>
     </div>
 
