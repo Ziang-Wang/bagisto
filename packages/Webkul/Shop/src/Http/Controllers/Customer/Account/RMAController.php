@@ -125,13 +125,15 @@ class RMAController extends Controller
      */
     public function store(): JsonResponse|RedirectResponse
     {
+        // URmotorparts: ids and quantity must be plain integers (stricter than upstream).
         $this->validate(request(), [
-            'order_id' => 'required|exists:orders,id',
-            'order_item_id' => 'required',
-            'rma_qty' => 'required',
+            'order_id' => 'required|integer|exists:orders,id',
+            'order_item_id' => 'required|integer',
+            'rma_qty' => 'required|integer|min:1',
             'resolution_type' => ['required', new Enum(DefaultRMAResolution::class)],
-            'rma_reason_id' => 'required',
+            'rma_reason_id' => 'required|integer',
             'information' => 'nullable|string',
+            'package_condition' => 'nullable|in:open,packed',
             'images' => 'nullable|array|min:1',
             'images.*' => 'nullable|file|mimetypes:'.core()->getConfigData('sales.rma.setting.allowed_file_extension'),
             'agreement' => 'accepted',
